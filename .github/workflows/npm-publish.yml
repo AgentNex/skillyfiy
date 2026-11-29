@@ -88,6 +88,17 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # setup-node writes a placeholder _authToken into the generated .npmrc.
+      # npm would use that instead of exchanging the OIDC token, so drop it.
+      - name: Use OIDC only (no token)
+        if: steps.published.outputs.exists != 'true'
+        run: |
+          if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "$NPM_CONFIG_USERCONFIG" ]; then
+            sed -i '/_authToken/d' "$NPM_CONFIG_USERCONFIG"
+          fi
+          npm config delete '//registry.npmjs.org/:_authToken' >/dev/null 2>&1 || true
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+
       - name: Publish to npm
         if: steps.published.outputs.exists != 'true'
         run: npm publish --provenance --access public
