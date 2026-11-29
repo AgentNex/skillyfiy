@@ -1,0 +1,42 @@
+{
+  "name": "skillyfiy",
+  "version": "0.4.0",
+  "description": "Surgically search, preview, multi-select, and purge unused AI agent skills & MCP servers",
+  "bin": {
+    "sky": "bin/skillyfiy.js",
+    "skillyfiy": "bin/skillyfiy.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install.js"
+  },
+  "files": [
+    "bin/skillyfiy.js",
+    "scripts/install.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AgentNex/skillyfiy.git"
+  },
+  "keywords": [
+    "skillyfiy",
+    "sky",
+    "agent-skills",
+    "mcp",
+    "ai-agents",
+    "tui",
+    "cli",
+    "prune",
+    "cleanup"
+  ],
+  "author": "AgentNex",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/AgentNex/skillyfiy/issues"
+  },
+  "homepage": "https://github.com/AgentNex/skillyfiy#readme"
+}

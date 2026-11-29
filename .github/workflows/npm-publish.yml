@@ -1,0 +1,93 @@
+name: Publish to npm
+
+# Passwordless publishing via npm OIDC Trusted Publishing.
+# No NPM_TOKEN / NODE_AUTH_TOKEN secret is used or required.
+#
+# The postinstall script downloads the native binary from the GitHub Release,
+# so this workflow waits until the GoReleaser assets for the tag exist before
+# publishing. That keeps `npm install -g skillyfiy` from hitting a 404.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref_name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Resolve package version
+        id: pkg
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          REQUIRED="skillyfiy_linux_amd64.tar.gz
+          skillyfiy_linux_arm64.tar.gz
+          skillyfiy_darwin_amd64.tar.gz
+          skillyfiy_darwin_arm64.tar.gz
+          skillyfiy_windows_amd64.zip
+          skillyfiy_windows_arm64.zip
+          skillyfiy_${VERSION}_checksums.txt"
+
+          for attempt in $(seq 1 40); do
+            ASSETS="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true)"
+            MISSING=""
+            for asset in $REQUIRED; do
+              if ! printf '%s\n' "$ASSETS" | grep -qx "$asset"; then
+                MISSING="$MISSING $asset"
+              fi
+            done
+            if [ -z "$MISSING" ]; then
+              echo "All release assets for $TAG are available."
+              exit 0
+            fi
+            echo "Attempt $attempt/40: waiting for assets:$MISSING"
+            sleep 15
+          done
+
+          echo "::error::Timed out waiting for release assets for $TAG."
+          exit 1
+
+      - name: Check if version is already published
+        id: published
+        run: |
+          if npm view "skillyfiy@${{ steps.pkg.outputs.version }}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to npm
+        if: steps.published.outputs.exists != 'true'
+        run: npm publish --provenance --access public

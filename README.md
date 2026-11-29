@@ -43,6 +43,12 @@ curl -fsSL https://raw.githubusercontent.com/AgentNex/skillyfiy/main/install.sh 
 go install github.com/AgentNex/skillyfiy@latest
 ```
 
+### Method 3: npm (Node 16+)
+```bash
+npm install -g skillyfiy
+```
+The postinstall script downloads the matching pre-built binary from GitHub Releases. If you previously installed the old misspelled package, switch with `npm uninstall -g skillifiy && npm install -g skillyfiy`.
+
 ### 🤖 Install via AI Agent
 
 <details>
@@ -78,6 +84,12 @@ curl -fsSL https://raw.githubusercontent.com/AgentNex/skillyfiy/main/install.sh 
 If you installed using Go, fetch and compile the latest release:
 ```bash
 go install github.com/AgentNex/skillyfiy@latest
+```
+
+### Method 3: npm
+If you installed via npm, upgrade the global package:
+```bash
+npm install -g skillyfiy@latest
 ```
 
 ### Verify Your Version
